@@ -17,7 +17,7 @@ TITLES = {"azuchi1": "Stage: Azuchi 1", "azuchi2": "Stage: Azuchi 2", "crimson1"
 
 def main():
     app = tk.Tk()
-    app.title("DOA5LR PS4 Extractor 0.5.4")
+    app.title("DOA5LR PS4 Extractor 0.5.5")
     app.geometry("850x820")
     app.minsize(700, 550)
     frame = ttk.Frame(app, padding=16)

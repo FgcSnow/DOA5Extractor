@@ -433,6 +433,26 @@ def convert(op, inputs, temp, texconv=None, options=None):
             raise ValueError("Unknown costume configuration")
         put(data, 20, 1)
         return [bytes(data)]
+    # 0.5.5 : tables de textures (texch) des costumes v2, reprises de la correction du 31/10. Sans elles, le menu
+    # lit vignettes et configs dans les DLC PC : sans CreamAPI, la selection reste sur le sablier.
+    # « texch » : celle du PS4, telle quelle ; « texch_vide » : table d'une entree (80 octets pour quatre valeurs,
+    # plus long si la recette en donne plus), seules ses valeurs viennent de la recette.
+    if op == "texch":
+        data = model_data(inputs[0])
+        if len(data) < 48 or data[:6] != b"texch\0" or u(data, 16) != len(data):
+            raise ValueError("Unknown texture table")
+        return [data]
+    if op == "texch_vide":
+        valeurs = options["valeurs"]
+        if len(valeurs) < 4 or len(valeurs) % 4:
+            raise ValueError("Unknown texture table")
+        data = bytearray(64 + 4 * len(valeurs))
+        data[:16] = b"texch\0\0\0\0\0\x01\x010\0\0\0"
+        struct.pack_into("<4I", data, 16, len(data), 1, 1, 0)
+        struct.pack_into("<I", data, 32, 0x30)
+        struct.pack_into("<I", data, 48, 0x40)
+        struct.pack_into("<%dI" % len(valeurs), data, 64, *valeurs)
+        return [bytes(data)]
     if op in ("icon", "variant", "variant_normalized"):
         from convert_structures import children, put
         from convert_model import textures

@@ -265,8 +265,29 @@ class EnglishNamesTests(unittest.TestCase):
 
     def test_bundled_old_recipes_are_still_known(self):
         names = sorted(p.name for p in (e.HOME / "recipes").glob("*.json"))
-        self.assertEqual(len(names), 4)
+        # 0.5.5 : + la recette 924 de la 0.5.4, pour que ses ZIP restent reconnus
+        self.assertEqual(len(names), 5)
         self.assertFalse([n for n in names if "prototype" in n])
+
+class TexchTables(unittest.TestCase):
+    # 0.5.5 : tables de textures des costumes v2 (correction du sablier sans CreamAPI)
+    def test_texch_vide(self):
+        table = e.convert("texch_vide", [], ".", None, {"valeurs": [1, 1, 0, 0]})[0]
+        self.assertEqual(len(table), 80)
+        self.assertEqual(table[:6], b"texch\0")
+        self.assertEqual(struct.unpack_from("<4I", table, 16), (80, 1, 1, 0))
+        self.assertEqual(struct.unpack_from("<4I", table, 64), (1, 1, 0, 0))
+        longue = e.convert("texch_vide", [], ".", None, {"valeurs": list(range(16))})[0]
+        self.assertEqual(len(longue), 128)
+        with self.assertRaises(ValueError):
+            e.convert("texch_vide", [], ".", None, {"valeurs": [1, 2, 3]})
+
+    def test_recette_1314(self):
+        recette = e.read_recipe()
+        self.assertIn("1314", recette["id"])
+        ops = {j["operation"] for j in recette["jobs"]}
+        self.assertTrue({"texch", "texch_vide"} <= ops)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
